@@ -1,18 +1,21 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useRef, useEffect } from "react";
 import {
-  Droplets,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
-  CreditCard,
-  ChevronDown,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValue,
+  useSpring,
+} from "framer-motion";
+import { CheckCircle2, Shield } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { BrandName } from "@/components/ui/brand-name";
 import Gallery from "@/components/layouts/gallery";
+import Cta from "@/components/layouts/cta";
+import { CONTACT_CONFIG, buildWaUrl } from "@/lib/constants";
 
 const timeline = [
   {
@@ -27,102 +30,49 @@ const timeline = [
   },
   {
     year: "2020",
-    title: "12+ Outlet",
+    title: "11+ Outlet",
     desc: "Beroperasi di berbagai lokasi strategis.",
   },
   {
     year: "2025",
-    title: "Sistem Investor",
-    desc: "Meluncurkan sistem kemitraan investor autopilot.",
+    title: "Layanan Modern 24 Jam",
+    desc: "Integrasi pembayaran QRIS otomatis dan sistem membership digital di seluruh cabang.",
   },
 ];
 
-const teamMembers = [
-  {
-    name: "Yesi Elfira",
-    role: "Founder & CEO",
-    desc: "Ahli operasional dan quality control dengan track record membangun belasan outlet unggulan.",
-    image: "/founder/yesi.svg",
-  },
-];
+function AnimatedNumber({
+  value,
+  suffix = "",
+  prefix = "",
+}: {
+  value: number;
+  suffix?: string;
+  prefix?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const motionVal = useMotionValue(0);
+  const spring = useSpring(motionVal, { damping: 50, stiffness: 100 });
 
-const services = [
-  {
-    icon: Sparkles,
-    title: "Self-Service Laundry",
-    features: [
-      "Mesin cuci LG 20kg premium",
-      "Operasional 24 jam nonstop",
-      "Sistem pembayaran QRIS TORU",
-      "Mulai Rp 8.000/kg",
-    ],
-  },
-  {
-    icon: Droplets,
-    title: "Drop-Off Laundry",
-    features: ["Cuci, kering, lipat rapi", "Pewangi premium gratis", "Antar-jemput tersedia", "Rp 7.000/kg (min 3kg)"],
-  },
-  {
-    icon: CreditCard,
-    title: "Membership TORU",
-    features: ["Top-up saldo digital", "Diskon 10–20%", "Akumulasi poin reward", "Gratis pendaftaran"],
-  },
-];
+  useEffect(() => {
+    motionVal.set(value);
+  }, [motionVal, value]);
 
-const trustedLogos = [
-  "LG Electronics",
-  "QRIS",
-  "Bank BCA",
-  "Grab",
-  "Gojek",
-  "OVO",
-];
+  useEffect(() => {
+    return spring.on("change", (v) => {
+      if (ref.current) {
+        ref.current.textContent = `${prefix}${Intl.NumberFormat("id-ID").format(
+          Math.floor(v)
+        )}${suffix}`;
+      }
+    });
+  }, [spring, prefix, suffix]);
 
-const faqItems = [
-  {
-    q: "Berapa modal minimum untuk berinvestasi?",
-    a: "Modal investasi mulai dari Rp 150 juta untuk satu outlet laundry lengkap termasuk mesin, interior, branding, dan biaya operasional 3 bulan pertama. Kami juga menyediakan opsi cicilan melalui mitra perbankan.",
-  },
-  {
-    q: "Apakah saya perlu mengelola outlet sendiri?",
-    a: "Tidak. SHO-SHA menggunakan sistem autopilot — seluruh operasional dikelola oleh tim manajemen profesional kami. Anda sebagai investor hanya perlu memantau performa melalui dashboard real-time.",
-  },
-  {
-    q: "Berapa estimasi ROI dan payback period?",
-    a: "ROI rata-rata mencapai 65% per tahun dengan payback period sekitar 19 bulan. Angka ini berdasarkan data aktual dari outlet-outlet yang sudah beroperasi.",
-  },
-  {
-    q: "Bagaimana sistem pembagian keuntungan?",
-    a: "Keuntungan bersih dibagi sesuai perjanjian MoU. Laporan keuangan diberikan setiap bulan secara transparan melalui dashboard digital dan laporan tertulis.",
-  },
-  {
-    q: "Apakah ada jaminan jika bisnis tidak berjalan?",
-    a: "Kami memberikan garansi dukungan operasional penuh dan buyback guarantee sesuai ketentuan dalam MoU. Dengan track record 15+ tahun, kami memastikan setiap outlet dikelola untuk sukses.",
-  },
-  {
-    q: "Di mana lokasi outlet yang tersedia?",
-    a: "Kami memiliki tim riset lokasi yang menganalisis traffic, demografi, dan potensi pasar. Saat ini tersedia di area Jabodetabek dan beberapa kota besar di Indonesia. Lokasi baru terus dibuka.",
-  },
-  {
-    q: "Apa yang membedakan SHO-SHA dari franchise laundry lain?",
-    a: "Sistem full-autopilot, dashboard monitoring 24/7, tim teknisi siaga, dan track record 15+ tahun yang proven. Investor benar-benar pasif — tidak perlu terlibat operasional sama sekali.",
-  },
-];
-
-const marqueeWords = [
-  "AUTOPILOT",
-  "PASSIVE INCOME",
-  "ROI 65%",
-  "15+ TAHUN",
-  "TRANSPARAN",
-  "PROFESIONAL",
-  "24/7 MONITORING",
-  "PROVEN SYSTEM",
-];
-
-/* ═══════════════════════════════════════════
-   SECTION WRAPPER WITH FADE-IN
-   ═══════════════════════════════════════════ */
+  return (
+    <span ref={ref}>
+      {prefix}0{suffix}
+    </span>
+  );
+}
 
 function FadeIn({
   children,
@@ -135,9 +85,9 @@ function FadeIn({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
+      viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5, delay }}
       className={className}
     >
@@ -146,310 +96,282 @@ function FadeIn({
   );
 }
 
-/* ─── Marquee ─── */
-function Marquee({ children, reverse = false }: { children: React.ReactNode; reverse?: boolean }) {
-  return (
-    <div className="flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-      <div
-        className={`flex shrink-0 gap-6 py-4 ${reverse ? "animate-marquee-reverse" : "animate-marquee"}`}
-      >
-        {children}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export default function About() {
-  const hero = {
-    image: "/mesin/mesin_rdlama1.jpg",
-    heroImage: "/hero/hero1.svg",
-    tagline: "Tentang Kami,\nSHO-SHA.",
-    subtitle: "Layanan laundry profesional dengan standar premium untuk pakaian Anda.",
-  };
-
-  /* FAQ accordion */
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const toggleFaq = useCallback((i: number) => {
-    setOpenFaq((prev) => (prev === i ? null : i));
-  }, []);
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroParallaxY = useTransform(scrollYProgress, [0, 1], [0, 80]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      {/* ═══ HERO ═══ */}
-      <section id="beranda" className="relative h-[80vh] min-h-[600px] w-full bg-[#0a0a0a] overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url('${hero.image}')` }}
+    <div className="min-h-screen bg-gray-50 text-gray-900 font-sans">
+      {/* ═══ HERO SECTION ═══ */}
+      <section
+        ref={heroRef}
+        className="relative min-h-screen pt-24 pb-0 overflow-hidden bg-[#0A192F]"
+      >
+        <motion.div
+          style={{ y: heroParallaxY }}
+          className="absolute inset-0 z-0"
+        >
+          <Image
+            src="/mesin/mesin_rdlama1.webp"
+            alt="SHO SHA Laundry"
+            fill
+            sizes="100vw"
+            className="object-cover opacity-15"
+            priority
           />
-          <div className="absolute inset-0 bg-[#0a0a0a]/80" />
-        </div>
+        </motion.div>
+        <div className="absolute inset-0 bg-[#0A192F]/80 z-0" />
 
-        <div className="relative z-10 h-full flex flex-col justify-center px-6">
-          <div className="mx-auto max-w-7xl w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            {/* Left column - Text content */}
-            <div className="text-center lg:text-left">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8 relative z-10 w-full h-full min-h-[calc(100vh-6rem)]">
+          <div className="grid lg:grid-cols-2 gap-12 h-full min-h-[calc(100vh-6rem)]">
+            <div className="text-center lg:text-left flex flex-col justify-center pb-12">
               <motion.h1
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="whitespace-pre-line text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl"
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="mb-6"
               >
-                {hero.tagline}
+                <BrandName
+                  className="text-white"
+                  sizeClassName="text-5xl sm:text-6xl md:text-7xl lg:text-8xl"
+                  subtitleClassName="text-white text-[10px] sm:text-lg md:text-xl mt-1 tracking-[0.4em] sm:tracking-[0.55em]"
+                />
               </motion.h1>
 
               <motion.p
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="mt-6 mx-auto lg:mx-0 max-w-xl text-lg text-gray-300 font-normal"
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="text-lg text-gray-300 max-w-xl mx-auto lg:mx-0 mt-8 mb-10 leading-relaxed"
               >
-                {hero.subtitle}
+                Layanan laundry profesional dengan standar premium untuk pakaian
+                Anda.
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.5 }}
-                className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4"
               >
-                <Button size="lg" className="h-12 px-8 rounded-none bg-white text-black hover:bg-gray-200 font-semibold text-sm transition-colors border-none" asChild>
-                  <a href="https://wa.me/628111774438" target="_blank" rel="noopener noreferrer">
-                    Hubungi Kami
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </a>
+                <Button
+                  size="lg"
+                  className="rounded-sm bg-[#FFD400] text-[#0A192F] hover:bg-[#FFB703] font-bold h-14 px-10 text-base shadow-none"
+                  asChild
+                >
+                  <a href="#gallery">Lihat Galeri</a>
                 </Button>
 
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-12 px-8 rounded-none bg-transparent border border-white text-white hover:bg-white/10 font-semibold text-sm transition-colors"
+                  className="rounded-sm border border-white/20 !bg-transparent text-white hover:!bg-white hover:!text-[#0A192F] h-14 px-10 text-base shadow-none"
                   asChild
                 >
-                  <a href="#tentang">
-                    Pelajari Lebih Lanjut
+                  <a
+                    href={buildWaUrl(CONTACT_CONFIG.WA_ADMIN)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Hubungi Kami
                   </a>
                 </Button>
               </motion.div>
             </div>
 
-            {/* Right column - Hero image */}
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }} className="hidden lg:block relative text-right">
-              <img
-                src="hero/hero2.svg"
-                alt="SHO SHA Laundry Hero"
-                className="w-full max-w-lg ml-auto h-auto object-contain"
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2, duration: 0.8 }}
+              className="hidden lg:flex items-end justify-center relative h-full"
+            >
+              <Image
+                src="/hero/hero1.webp"
+                alt="Brand Ambassador"
+                width={640}
+                height={800}
+                priority
+                sizes="(min-width: 1024px) 50vw, 1px"
+                className="h-[90%] max-h-[90vh] w-auto object-contain object-bottom scale-[1.25] origin-bottom drop-shadow-[0_20px_60px_rgba(255,212,0,0.12)] z-10 pointer-events-none"
               />
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* ═══ TENTANG KAMI ═══ */}
-      <section id="tentang" className="bg-white border-b border-gray-100 px-6 py-24">
-        <div className="mx-auto max-w-7xl">
-          {/* Visi & Misi */}
-          <div className="grid gap-16 lg:grid-cols-2 lg:gap-24 items-start">
-            <FadeIn>
-              <p className="text-sm font-semibold uppercase tracking-wider text-primary mb-3">
-                Tentang Kami
-              </p>
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight">
-                Visi Kami
-              </h2>
-              <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-                Menjadi jaringan laundry terkemuka di Indonesia dengan sistem
-                autopilot yang memberikan{" "}
-                <strong className="text-gray-900 font-bold">
-                  passive income berkelanjutan
-                </strong>{" "}
-                bagi investor dan layanan terbaik bagi pelanggan.
-              </p>
-            </FadeIn>
-
-            <FadeIn delay={0.1}>
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight">
-                Misi Kami
-              </h2>
-              <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-                Memberikan solusi investasi bisnis laundry yang{" "}
-                <strong className="text-gray-900 font-bold">
-                  menguntungkan, transparan, dan mudah dikelola
-                </strong>{" "}
-                dengan dukungan operasional penuh dari tim profesional kami.
-              </p>
-            </FadeIn>
-          </div>
-
-          {/* Timeline */}
-          <div className="mt-32">
-            <FadeIn className="text-center mb-16">
-              <p className="font-semibold text-primary uppercase tracking-wider text-sm mb-3">Jejak Langkah</p>
-              <h3 className="text-3xl md:text-4xl font-bold text-gray-900">
-                Perjalanan Kami
-              </h3>
-            </FadeIn>
-
-            <div className="grid md:grid-cols-4 gap-8">
-              {timeline.map((item, i) => (
-                <FadeIn key={item.year} delay={i * 0.1}>
-                  <div className="p-8 border border-gray-200 bg-gray-50 h-full flex flex-col items-start hover:border-gray-300 transition-colors">
-                    <span className="inline-block bg-gray-900 px-3 py-1 font-bold text-white text-sm mb-4">
-                      {item.year}
-                    </span>
-                    <h4 className="text-xl font-bold text-gray-900 mb-2">{item.title}</h4>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                </FadeIn>
-              ))}
-            </div>
-          </div>
-
-          {/* Kepemimpinan / CEO */}
-          <div className="mt-32 pt-16 border-t border-gray-100">
-            <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-              <FadeIn className="lg:col-span-5">
-                <div className="relative aspect-[4/5] bg-gray-100 border border-gray-200 overflow-hidden w-full max-w-sm mx-auto lg:mx-0">
-                  <Image
-                    src={teamMembers[0].image}
-                    alt={teamMembers[0].name}
-                    fill
-                    className="object-cover hover:grayscale-0 transition-all duration-700"
-                  />
-                </div>
-              </FadeIn>
-
-              <FadeIn className="lg:col-span-7 lg:pl-12" delay={0.1}>
-                <p className="font-semibold text-primary uppercase tracking-wider text-sm mb-3">
-                  Kepemimpinan
-                </p>
-                <h3 className="text-3xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight">
-                  Menetapkan Standar Premium
-                </h3>
-
-                <div className="w-12 h-1 bg-primary mb-8" />
-
-                <blockquote className="text-xl md:text-2xl text-gray-600 font-light italic leading-relaxed mb-10 border-l-4 border-gray-200 pl-6">
-                  "Rahasia keberhasilan kami selama 15 tahun bukan hanya pada mesin-mesin canggih, melainkan pada komitmen kualitas kontrol yang konsisten dan sistem autopilot transparan yang sangat menguntungkan di sisi mitra investor kami."
-                </blockquote>
-
-                <div>
-                  <h4 className="text-2xl font-bold text-gray-900">{teamMembers[0].name}</h4>
-                  <p className="text-primary font-semibold tracking-wide uppercase text-sm mt-1">{teamMembers[0].role} SHO-SHA</p>
-                  <p className="mt-4 text-sm text-gray-600 max-w-md leading-relaxed">
-                    {teamMembers[0].desc}
-                  </p>
-                </div>
-              </FadeIn>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ LAYANAN ═══ */}
-      <section className="px-6 py-24 bg-gray-50 border-b border-gray-100">
-        <div className="mx-auto max-w-7xl">
-          <FadeIn className="text-center max-w-3xl mx-auto mb-16">
-            <p className="font-semibold text-primary uppercase tracking-wider text-sm mb-3">Layanan Kami</p>
-            <h2 className="text-3xl md:text-5xl font-bold text-gray-900">Solusi Laundry Lengkap dan Terpercaya</h2>
-          </FadeIn>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {services.map((service, i) => (
-              <FadeIn key={service.title} delay={i * 0.1}>
-                <div className="bg-white border border-gray-200 rounded-none p-8 hover:border-gray-300 transition-colors duration-300 h-full flex flex-col">
-                  <div className="w-12 h-12 bg-primary/10 text-primary rounded-none flex items-center justify-center mb-6">
-                    <service.icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-4">{service.title}</h3>
-                  <ul className="space-y-3 mb-8 flex-1">
-                    {service.features.map(f => (
-                      <li key={f} className="flex items-start gap-3 text-gray-600 text-sm">
-                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button variant="outline" className="w-full justify-center border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-black rounded-none h-10 font-semibold" asChild>
-                    <a href="https://wa.me/628111774438" target="_blank" rel="noopener noreferrer">
-                      Pelajari Lebih Lanjut
-                    </a>
-                  </Button>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ TRUSTED BY — Logo Cloud ═══ */}
-      <section className="border-b border-gray-100 bg-white px-6 py-16">
-        <div className="mx-auto max-w-6xl">
-          <FadeIn className="text-center">
-            <p className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-              Dipercaya oleh partner kami
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-8 md:gap-12">
-              {trustedLogos.map((logo, i) => (
-                <div
-                  key={logo}
-                  className="px-4 py-2 font-bold text-gray-300 text-xl md:text-2xl hover:text-gray-900 transition-colors duration-300"
-                >
-                  {logo}
-                </div>
-              ))}
+      {/* ═══ KEPEMIMPINAN / CEO ═══ */}
+      <section className="py-24 px-6 bg-white border-b border-gray-100">
+        <div className="mx-auto max-w-5xl grid md:grid-cols-2 gap-12 lg:gap-20 items-center">
+          <FadeIn>
+            <div className="relative aspect-[4/5] max-w-sm mx-auto md:mx-0 overflow-hidden bg-gray-100">
+              <Image
+                src="/founder/yesi.webp"
+                alt="Yesi Elfira"
+                fill
+                sizes="(max-width: 768px) 100vw, 384px"
+                loading="lazy"
+                className="object-cover object-top"
+              />
             </div>
           </FadeIn>
-        </div>
-      </section>
 
-      {/* ═══ FAQ ═══ */}
-      <section className="px-6 py-24 bg-white border-b border-gray-100">
-        <div className="mx-auto max-w-4xl">
-          <FadeIn className="text-center mb-16">
-            <p className="font-semibold text-primary uppercase tracking-wider text-sm mb-3">
-              FAQ
-            </p>
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
-              Pertanyaan yang Sering Ditanyakan
+          <FadeIn delay={0.2} className="flex flex-col justify-center">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-[#FFD400] mb-3">
+              Kepemimpinan
             </h2>
+            <h3 className="text-3xl md:text-5xl font-black text-[#0A192F] mb-6 leading-tight">
+              Menetapkan Standar Premium
+            </h3>
+            <div className="w-12 h-1 bg-[#FFD400] mb-8" />
+            <blockquote className="border-l-4 border-gray-200 pl-6 mb-8">
+              <p className="text-xl md:text-2xl text-gray-500 italic leading-relaxed">
+                &ldquo;Rahasia keberhasilan kami selama 15 tahun bukan hanya
+                pada mesin-mesin canggih, melainkan pada komitmen kontrol
+                kualitas yang konsisten dan pelayanan terbaik bagi setiap
+                pelanggan kami.&rdquo;
+              </p>
+            </blockquote>
+            <div>
+              <h4 className="text-xl font-black text-[#0A192F]">Yesi Elfira</h4>
+              <p className="text-sm font-bold text-[#FFD400] uppercase tracking-wider mb-4">
+                Founder &amp; CEO SHO-SHA
+              </p>
+              <p className="text-gray-600 text-sm leading-relaxed max-w-md">
+                Ahli operasional dan quality control dengan track record
+                membangun belasan outlet unggulan.
+              </p>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* ═══ TENTANG KAMI ═══ */}
+      <section className="py-24 px-6 bg-gray-50 border-b border-gray-100">
+        <div className="mx-auto max-w-7xl grid lg:grid-cols-2 gap-16 items-center">
+          <FadeIn>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-[#FFD400] mb-3">
+              Tentang Kami
+            </h2>
+            <h3 className="text-3xl md:text-4xl font-black text-[#0A192F] mb-6 leading-tight">
+              Berbekal pengalaman lebih dari 15 tahun di dunia laundry.
+            </h3>
+            <p className="text-gray-600 mb-6 leading-relaxed">
+              SHO SHA hadir sebagai solusi kebutuhan masyarakat akan laundry
+              modern yang berkualitas. Kami mengintegrasikan teknologi
+              pembayaran otomatis (QRIS) dan mesin cuci industri terbaik untuk
+              memastikan pakaian pelanggan bersih sempurna.
+            </p>
+            <ul className="space-y-3 mb-8">
+              {[
+                "Dikelola oleh tim profesional dan ahli.",
+                "Teknologi modern untuk operasional 24 jam.",
+                "Sistem pencucian 1 mesin 1 pelanggan yang higienis.",
+                "SOP ketat yang menjamin kualitas unggul.",
+              ].map((item, idx) => (
+                <li key={idx} className="flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-[#FFD400] shrink-0 mt-0.5" />
+                  <span className="text-gray-700">{item}</span>
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="outline"
+              className="rounded-sm border-[#0A192F] text-[#0A192F] hover:bg-[#0A192F] hover:text-white transition-colors h-12 px-6 shadow-none"
+              asChild
+            >
+              <Link href="/linkbranch">Lihat Cabang Kami</Link>
+            </Button>
           </FadeIn>
 
-          <div className="space-y-4">
-            {faqItems.map((item, i) => (
-              <FadeIn key={i} delay={i * 0.05}>
-                <div className="border border-gray-200 bg-white hover:border-gray-300 transition-colors">
-                  <button
-                    onClick={() => toggleFaq(i)}
-                    className="flex w-full items-center justify-between gap-4 p-6 text-left"
-                  >
-                    <span className="text-base font-bold text-gray-900">{item.q}</span>
-                    <motion.div
-                      animate={{ rotate: openFaq === i ? 180 : 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="shrink-0"
-                    >
-                      <ChevronDown className="h-5 w-5 text-gray-500" />
-                    </motion.div>
-                  </button>
-                  <AnimatePresence>
-                    {openFaq === i && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="overflow-hidden"
-                      >
-                        <p className="px-6 pb-6 pt-0 text-sm leading-relaxed text-gray-600">
-                          {item.a}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+          <FadeIn delay={0.2} className="relative">
+            <div className="aspect-[4/3] rounded-sm overflow-hidden relative shadow-xl">
+              <Image
+                src="/assets/team.webp"
+                alt="Tim SHO SHA"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                loading="lazy"
+                className="object-cover"
+              />
+            </div>
+            <div className="absolute -bottom-3 -left-2 sm:-bottom-6 sm:-left-6 bg-[#0A192F] text-white p-3.5 sm:p-6 rounded-sm shadow-2xl border border-[#FFD400]/20">
+              <Shield className="w-4 h-4 sm:w-6 sm:h-6 text-[#FFD400] mb-1.5 sm:mb-3" />
+              <div className="text-xl sm:text-3xl font-black mb-0.5 sm:mb-1">
+                <AnimatedNumber value={2000} suffix="+" />
+              </div>
+              <div className="text-[10px] sm:text-xs text-gray-400 font-bold uppercase tracking-wide">
+                Pelanggan Puas
+              </div>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* ═══ VISI & MISI ═══ */}
+      <section className="py-24 px-6 bg-white border-b border-gray-100">
+        <div className="mx-auto max-w-6xl grid lg:grid-cols-2 gap-16">
+          <FadeIn>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-[#FFD400] mb-3">
+              Visi Kami
+            </h2>
+            <p className="text-2xl md:text-3xl font-black text-[#0A192F] leading-tight">
+              Menjadi jaringan laundry modern terkemuka di Indonesia yang
+              menghadirkan standar kebersihan, kecepatan, dan kenyamanan terbaik
+              bagi masyarakat.
+            </p>
+          </FadeIn>
+
+          <FadeIn delay={0.1}>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-[#FFD400] mb-3">
+              Misi Kami
+            </h2>
+            <p className="text-xl md:text-2xl font-bold text-gray-700 leading-relaxed">
+              Memberikan layanan laundry 24 jam yang higienis, praktis dengan
+              teknologi digital, dan mudah dijangkau dengan dukungan operasional
+              penuh dari tim profesional.
+            </p>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* ═══ PERJALANAN KAMI (TIMELINE) ═══ */}
+      <section className="relative py-24 px-6 bg-white border-b border-gray-100 overflow-hidden">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
+          <span className="text-[25vw] md:text-[22vw] lg:text-[20vw] font-black text-gray-900 opacity-[0.03] whitespace-nowrap leading-none tracking-tighter">
+            SHO-SHA
+          </span>
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-4xl">
+          <FadeIn className="text-center mb-16">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-[#FFD400] mb-3">
+              Perjalanan Kami
+            </h2>
+            <h3 className="text-3xl md:text-4xl font-black text-[#0A192F]">
+              15+ Tahun Membangun Kepercayaan
+            </h3>
+          </FadeIn>
+
+          <div className="relative border-l-2 border-gray-200 ml-4">
+            {timeline.map((item, idx) => (
+              <FadeIn
+                key={item.year}
+                delay={0.1 * idx}
+                className="mb-12 relative pl-8"
+              >
+                <div className="absolute w-4 h-4 bg-[#FFD400] rounded-none -left-[9px] top-1 border-2 border-white shadow-sm" />
+                <div className="bg-white p-6 rounded-sm shadow-sm border border-gray-200 hover:border-[#FFD400]/50 transition-colors">
+                  <span className="text-[#0A192F] font-black text-xl mb-1 block">
+                    {item.year}
+                  </span>
+                  <h4 className="text-lg font-bold text-[#0A192F] mb-2">
+                    {item.title}
+                  </h4>
+                  <p className="text-gray-600 text-sm">{item.desc}</p>
                 </div>
               </FadeIn>
             ))}
@@ -457,20 +379,8 @@ export default function About() {
         </div>
       </section>
 
-      {/* ═══ MARQUEE STRIP ═══ */}
-      <div className="border-b border-gray-200 bg-[#0a0a0a] py-6">
-        <Marquee>
-          {marqueeWords.map((word) => (
-            <span
-              key={word}
-              className="flex items-center gap-8 text-sm font-bold tracking-[0.2em] text-white"
-            >
-              {word}
-              <span className="inline-block h-2 w-2 rounded-none bg-primary" />
-            </span>
-          ))}
-        </Marquee>
-      </div>
+      <Cta />
+      <Gallery />
     </div>
   );
 }

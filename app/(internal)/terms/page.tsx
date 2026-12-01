@@ -39,13 +39,13 @@ export default function TermsOfService() {
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
       {/* ═══ HERO ═══ */}
-      <section className="relative h-[40vh] min-h-[300px] w-full bg-[#0a0a0a] overflow-hidden">
+      <section className="relative h-[40vh] min-h-[300px] w-full bg-[#0A192F] overflow-hidden">
         <div className="absolute inset-0 z-0">
           <div 
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-cover bg-center opacity-20"
             style={{ backgroundImage: `url('${hero.image}')` }}
           />
-          <div className="absolute inset-0 bg-[#0a0a0a]/80" />
+          <div className="absolute inset-0 bg-[#0A192F]/80" />
         </div>
 
         <div className="relative z-10 h-full flex flex-col justify-center px-6">
@@ -80,7 +80,7 @@ export default function TermsOfService() {
                 <h2 className="text-3xl font-bold text-gray-900 m-0">Ketentuan Umum</h2>
               </div>
               <p className="text-gray-600 leading-relaxed text-lg mb-12">
-                Dengan menggunakan layanan Sho-Sha Laundry, Anda dianggap telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan yang berlaku. Ketentuan ini berlaku untuk seluruh pelanggan retail maupun mitra investor kami.
+                Dengan menggunakan layanan Sho-Sha Laundry, Anda dianggap telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan yang berlaku di seluruh outlet kami.
               </p>
             </FadeIn>
 
